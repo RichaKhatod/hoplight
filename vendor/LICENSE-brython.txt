@@ -1,0 +1,2 @@
+Brython 3.14.3, https://brython.info, BSD 3-Clause License, Copyright (c) 2012, Pierre Quentel.
+Full text: https://github.com/brython-dev/brython/blob/master/LICENCE.txt
