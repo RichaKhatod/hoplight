@@ -126,6 +126,7 @@ button:disabled{opacity:.55;cursor:wait}
 .pz-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:920px){.pz-grid{grid-template-columns:minmax(0,1fr)}}
 .story{font-style:italic;color:var(--soft)}
+.know{background:var(--panel);border:2px dashed var(--line);border-radius:14px;padding:10px 14px;margin:10px 0 0}.know summary{cursor:pointer}.know ul{margin:8px 0 2px;padding-left:20px}.know li{margin:4px 0;line-height:1.45}
 .task{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0 14px}
 .player{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .player button{padding:6px 12px;min-width:44px}
@@ -2464,6 +2465,145 @@ G(143, 'reorder-list', 'Reorder List', 'reorderList', 'head: Optional[ListNode]'
   hints: ['Three steps you already know: find the middle, reverse the second half, then weave the two halves.', 'Cut the list at the middle so the halves do not loop back.'] });
 
 /* SPECS-END */
+/* ---------- Know this first: concepts to know before each problem ---------- */
+const KNOW = {
+  arr: ['Arrays and indexing', 'A Python list keeps items in order. nums[i] reads one item, nums[-1] is the last, and len(nums) is the size.'],
+  str: ['Strings', 'Text is a sequence of letters: s[i], slices like s[a:b], and s[::-1] for reversed. A string cannot be changed in place.'],
+  loop: ['Loops', 'for x in nums, for i in range(n), and enumerate(nums) for index and item together; while loops run until a condition fails.'],
+  bigo: ['Time and space cost', 'Big-O says how the work grows with the input: one pass is O(n), a loop inside a loop is O(n²).'],
+  hash: ['Hash map (dict)', 'A dict stores key → value and finds a key in O(1) on average. Good for "have I seen this, and where?"'],
+  set: ['Hash set', 'A set remembers which items you have seen, with O(1) checks and no duplicates.'],
+  count: ['Counting with a dict', 'Counter(nums) or a dict of counts says how many times each item appears.'],
+  ord: ['Letter codes', 'ord(c) - ord("a") turns a lowercase letter into 0 to 25, handy for a 26-slot count list.'],
+  tp: ['Two pointers', 'Two indexes moving through the list: from both ends toward the middle, or one writing while the other reads.'],
+  inplace: ['Changing the input in place', 'Edit the given list itself with O(1) extra space instead of building a new one.'],
+  swap: ['Swapping', 'a, b = b, a swaps two values in one line; nums[i], nums[j] = nums[j], nums[i] swaps two items.'],
+  sorted: ['Using sorted input', 'When the list is sorted, comparing with a target tells you which way to move.'],
+  sort: ['Sorting', 'sorted(x) or x.sort() in O(n log n). key= chooses what to sort by, reverse=True flips it.'],
+  prefix: ['Prefix sums', 'pre[i] is the sum of the first i numbers, so a range sum is pre[r + 1] - pre[l] in O(1).'],
+  kadane: ['Running best (Kadane)', 'Carry the best answer ending at the current item, and start fresh when it stops helping.'],
+  window: ['Sliding window', 'A stretch from left to right that grows on the right and shrinks on the left, keeping a running total or count.'],
+  palin: ['Palindromes', 'Reads the same both ways. Compare from both ends inward, or grow outward from a centre.'],
+  strbuild: ['Building strings', 'Collect pieces in a list and "".join them at the end; adding to a string in a loop copies it each time.'],
+  intervals: ['Intervals', '[start, end] pairs. Sort them (by start or by end), then compare each with the one before.'],
+  greedy: ['Greedy choice', 'Take the best-looking option at each step, when you can argue it never hurts later.'],
+  heap: ['Heap (heapq)', 'heapq keeps the smallest item on top: push and pop in O(log n). Store negatives for a max-heap.'],
+  bs: ['Binary search', 'On a sorted range, check the middle and keep the half that can hold the answer. O(log n). Watch lo, hi and the loop condition.'],
+  bsans: ['Binary search on the answer', 'If "can it be done with x?" turns from no to yes at one point, binary search that x.'],
+  matrix: ['2D grids', 'grid[r][c]: len(grid) rows and len(grid[0]) columns. Neighbours are up, down, left and right, and must stay inside the grid.'],
+  math: ['Maths basics', 'Whole-number division //, remainder %, powers **, and how a number splits into digits.'],
+  api: ['Given helper functions', 'LeetCode gives you a function to call, like isBadVersion. Call it; you do not write it.'],
+  rec: ['Recursion', 'A function that calls itself on a smaller input, with a base case that stops it.'],
+  bt: ['Backtracking', 'Make a choice, recurse, then undo the choice and try the next one. It explores every option in a tree of choices.'],
+  perm: ['Permutations and combinations', 'Orders versus choices: n! orders of n items, 2ⁿ subsets.'],
+  ll: ['Linked lists', 'Nodes joined by .next. You walk from the head and cannot jump to an index.'],
+  dummy: ['Dummy head node', 'A fake node in front of the head, so the first real node needs no special case.'],
+  fastslow: ['Fast and slow pointers', 'One pointer moves two steps, the other one: used for the middle of a list and for finding loops.'],
+  revll: ['Reversing links', 'Turn each node\'s next backwards using prev, cur and a saved next node.'],
+  stack: ['Stack', 'Last in, first out: list.append to push, list.pop to take the top.'],
+  queue: ['Queue (deque)', 'First in, first out: collections.deque with append and popleft, both O(1).'],
+  mono: ['Monotonic stack', 'A stack kept in increasing or decreasing order. Each new item pops those it beats, answering "next greater" questions in O(n).'],
+  mdq: ['Monotonic deque', 'A deque kept in decreasing order, so the front is the maximum of the current window.'],
+  design: ['Designing a class', '__init__ sets up the state on self; each method reads or changes it. Pick structures that make every method fast.'],
+  dll: ['Doubly linked list', 'Nodes with prev and next, so you can remove one in O(1) once you hold it.'],
+  tree: ['Binary trees', 'Each node has .left and .right. The root is the top; a leaf has no children. Most answers come from the two subtrees.'],
+  trav: ['Tree traversals', 'Preorder: node, left, right. Inorder: left, node, right. Postorder: left, right, node.'],
+  dfs: ['Depth-first search', 'Go as deep as possible first, using recursion or your own stack.'],
+  bfs: ['Breadth-first search', 'Visit things level by level with a queue. It finds shortest paths when every step costs 1.'],
+  bst: ['Binary search trees', 'Everything in the left subtree is smaller and everything in the right is bigger. Inorder visits values in sorted order.'],
+  graph: ['Graphs', 'Nodes joined by edges. Store them as an adjacency list: each node maps to its neighbours.'],
+  visited: ['Visited marks', 'Mark a node when you reach it, so a search never goes round in circles.'],
+  topo: ['Topological sort', 'Order tasks so each comes after everything it depends on. Kahn\'s algorithm repeatedly takes tasks with no remaining needs.'],
+  uf: ['Union-find', 'Tracks groups that can be joined. find(x) gives a group\'s leader; union joins two groups.'],
+  dijkstra: ['Dijkstra\'s algorithm', 'Shortest paths with non-negative costs: always continue from the closest unfinished node, taken from a heap.'],
+  bellman: ['Bellman-Ford', 'Relax every edge again and again; after k rounds you know the best paths with at most k edges.'],
+  mst: ['Minimum spanning tree', 'The cheapest set of edges that joins every node: Prim grows from one node, Kruskal adds the cheapest edges with union-find.'],
+  trie: ['Trie', 'A tree of letters: each path from the root spells a prefix, so many words share their beginnings.'],
+  bits: ['Bit manipulation', '&, |, ^, << and >> work on binary digits. x ^ x is 0, and n & (n - 1) drops the lowest 1 bit.'],
+  primes: ['Primes and the sieve', 'Cross out the multiples of each prime to find every prime below n.'],
+  dp: ['Dynamic programming', 'Build the answer to a big question from smaller answers you store, so nothing is worked out twice.'],
+  memo: ['Memoisation', 'Save a function\'s answer for each input, in a dict or with @cache, and reuse it.'],
+  dp2: ['2D DP tables', 'dp[i][j] for two indexes, such as prefixes of two strings or cells of a grid.'],
+  knap: ['Knapsack', 'Pick items under a budget. dp over the budget, looping it backwards when each item can be used once.'],
+  states: ['DP with states', 'Keep a few named states per step, like holding or not holding a share, and update them together.'],
+  lis: ['Increasing subsequences', 'Items in order but not always next to each other; dp[i] is the best run ending at i.'],
+  idp: ['Interval DP', 'dp[i][j] for a stretch from i to j, built from smaller stretches inside it.'],
+  kmp: ['KMP prefix table', 'For each position, the longest prefix that is also a suffix; after a mismatch it tells you how far to fall back.'],
+  rolling: ['Rolling hash', 'A number for a window of text that updates in O(1) as the window slides (Rabin-Karp).'],
+  parse: ['Reading an expression', 'Go through the string character by character, building numbers and applying operators in the right order.'],
+  carry: ['Digit-by-digit arithmetic', 'Add or multiply like on paper, one digit at a time, keeping a carry.'],
+  diff: ['Difference array', 'Add at the start of a range and subtract just after its end; a running sum then gives every value.'],
+  fenwick: ['Fenwick or segment tree', 'Change one value and sum a range, both in O(log n).'],
+  msort: ['Merge sort', 'Split in half, sort each half, then merge. Counting while merging answers "how many pairs" questions.'],
+  sweep: ['Sweep line', 'Sort the start and end events by position and walk them in order, keeping a running state.'],
+  random: ['Random choice', 'random.choice(list) picks an item in O(1) when the items sit in a list.'],
+  sim: ['Simulation', 'Follow the rules step by step exactly as the problem states them.'],
+  dist: ['Distance', 'x² + y² compares distances without a square root; Manhattan distance is |dx| + |dy|.']
+};
+const PRE = {
+  1: 'arr hash loop', 242: 'str count ord', 121: 'arr loop kadane',
+  26: 'arr sorted tp inplace', 27: 'arr tp inplace', 283: 'arr tp inplace swap', 977: 'arr sorted tp', 88: 'arr sorted tp inplace',
+  344: 'arr tp inplace swap', 167: 'arr sorted tp', 125: 'str tp palin', 11: 'arr tp greedy', 15: 'arr sort tp set',
+  392: 'str tp', 16: 'arr sort tp', 881: 'arr sort tp greedy', 345: 'str tp swap', 18: 'arr sort tp bigo', 189: 'arr inplace swap math',
+  1480: 'arr prefix', 724: 'arr prefix', 303: 'prefix design', 53: 'arr kadane', 238: 'arr prefix', 560: 'prefix hash count', 152: 'arr kadane',
+  643: 'arr window', 219: 'arr window set hash', 209: 'arr window tp', 3: 'str window set', 1004: 'arr window', 904: 'arr window count',
+  424: 'str window count', 567: 'str window count ord',
+  217: 'arr set', 383: 'str count', 49: 'str hash sort', 347: 'count heap sort', 205: 'str hash', 128: 'arr set', 36: 'matrix set',
+  14: 'str loop', 151: 'str strbuild', 443: 'str tp inplace', 5: 'str palin', 438: 'str window count', 13: 'str hash loop',
+  76: 'str window count hash', 8: 'str parse math',
+  912: 'arr sort msort rec', 75: 'arr tp swap inplace', 56: 'intervals sort', 179: 'str sort greedy', 215: 'arr heap sort',
+  315: 'arr msort fenwick', 31: 'arr swap inplace', 169: 'arr count',
+  704: 'arr sorted bs', 35: 'arr sorted bs', 278: 'bs api', 34: 'arr sorted bs', 69: 'bs math', 374: 'bs api', 33: 'arr bs',
+  153: 'arr bs', 875: 'bsans math', 852: 'arr bs', 162: 'arr bs', 1011: 'bsans greedy', 410: 'bsans greedy', 540: 'arr bs',
+  1482: 'bsans window', 4: 'arr sorted bs',
+  74: 'matrix bs', 867: 'matrix loop', 48: 'matrix swap inplace', 54: 'matrix sim', 73: 'matrix inplace', 118: 'arr loop',
+  240: 'matrix sorted tp', 289: 'matrix sim inplace',
+  509: 'rec memo', 50: 'rec math', 78: 'bt rec perm', 46: 'bt rec perm', 39: 'bt rec', 17: 'bt str hash', 22: 'bt str',
+  79: 'bt matrix dfs', 90: 'bt sort perm', 40: 'bt sort', 131: 'bt palin', 51: 'bt matrix set',
+  206: 'll revll', 876: 'll fastslow', 21: 'll dummy sorted', 141: 'll fastslow', 83: 'll sorted', 19: 'll tp dummy',
+  234: 'll fastslow revll palin', 160: 'll tp', 142: 'll fastslow math', 328: 'll tp', 2: 'll carry dummy', 148: 'll msort fastslow',
+  24: 'll dummy', 138: 'll hash', 25: 'll revll dummy', 143: 'll fastslow revll',
+  20: 'stack hash', 155: 'stack design', 232: 'stack queue design', 150: 'stack parse', 394: 'stack str', 844: 'stack str tp',
+  735: 'stack sim', 146: 'design hash dll', 496: 'mono hash', 739: 'mono stack', 901: 'mono design', 503: 'mono stack math', 402: 'mono greedy str',
+  42: 'tp prefix', 84: 'mono stack', 239: 'window mdq queue',
+  104: 'tree rec', 94: 'tree trav stack', 102: 'tree bfs queue', 226: 'tree rec', 100: 'tree rec', 101: 'tree rec', 543: 'tree dfs',
+  110: 'tree dfs', 111: 'tree bfs', 199: 'tree bfs', 103: 'tree bfs', 112: 'tree dfs', 113: 'tree dfs bt', 124: 'tree dfs',
+  236: 'tree dfs', 572: 'tree rec', 1448: 'tree dfs', 105: 'tree trav hash rec', 863: 'tree graph bfs hash', 114: 'tree trav inplace',
+  297: 'tree trav design str', 987: 'tree dfs sort hash', 700: 'bst rec', 701: 'bst rec', 98: 'bst dfs', 230: 'bst trav stack',
+  235: 'bst tree', 450: 'bst rec', 108: 'bst rec bs', 173: 'bst stack design', 653: 'bst set', 99: 'bst trav',
+  703: 'heap design', 1046: 'heap sim', 973: 'heap dist', 621: 'count greedy heap', 692: 'count heap sort', 23: 'll heap', 295: 'heap design',
+  455: 'sort greedy tp', 860: 'greedy sim', 55: 'greedy arr', 45: 'greedy bfs', 134: 'greedy prefix', 435: 'intervals greedy sort',
+  57: 'intervals sorted', 763: 'greedy hash', 452: 'intervals greedy sort',
+  136: 'bits arr', 191: 'bits loop', 338: 'bits dp', 268: 'bits math', 190: 'bits loop', 231: 'bits math', 371: 'bits math', 204: 'primes math',
+  733: 'matrix dfs', 200: 'matrix dfs visited', 695: 'matrix dfs visited', 994: 'matrix bfs queue', 130: 'matrix dfs', 463: 'matrix loop',
+  417: 'matrix dfs visited', 542: 'matrix bfs queue', 1971: 'graph dfs visited', 133: 'graph hash dfs', 547: 'graph dfs uf',
+  841: 'graph dfs visited', 785: 'graph bfs', 997: 'graph count', 127: 'graph bfs set str', 1091: 'matrix bfs queue',
+  207: 'graph topo', 210: 'graph topo', 802: 'graph dfs', 310: 'graph bfs', 851: 'graph dfs memo', 1462: 'graph dfs dp2',
+  329: 'matrix dfs memo', 1203: 'graph topo hash', 743: 'graph dijkstra heap', 1631: 'matrix dijkstra heap', 787: 'graph bellman',
+  684: 'graph uf', 721: 'uf hash sort', 990: 'uf ord', 1584: 'graph mst dist', 778: 'matrix dijkstra heap',
+  208: 'trie design hash', 211: 'trie design dfs', 648: 'trie str', 1268: 'trie sort bs', 720: 'trie sort set', 212: 'trie bt matrix', 421: 'bits trie',
+  70: 'dp rec', 746: 'dp arr', 198: 'dp arr', 213: 'dp arr', 91: 'dp str', 1137: 'dp memo', 139: 'dp str set', 300: 'dp lis bs', 62: 'dp dp2 matrix',
+  63: 'dp dp2 matrix', 64: 'dp matrix', 120: 'dp arr', 221: 'dp dp2 matrix', 931: 'dp matrix', 174: 'dp matrix', 1463: 'dp dp2 matrix',
+  416: 'dp knap', 494: 'dp knap', 1049: 'dp knap', 322: 'dp knap', 518: 'dp knap', 279: 'dp knap math', 474: 'dp knap dp2',
+  377: 'dp knap perm', 1143: 'dp dp2 str', 583: 'dp dp2 str', 516: 'dp dp2 palin', 72: 'dp dp2 str', 115: 'dp dp2 str', 647: 'palin str',
+  97: 'dp dp2 str', 10: 'dp dp2 str', 122: 'greedy arr', 309: 'dp states', 714: 'dp states', 123: 'dp states', 188: 'dp states',
+  673: 'dp lis', 354: 'lis sort bs', 368: 'dp lis sort', 312: 'dp idp', 1547: 'dp idp sort', 1043: 'dp arr', 132: 'dp palin',
+  96: 'dp tree bst', 85: 'mono matrix', 664: 'dp idp', 403: 'dp hash set',
+  1094: 'diff sweep sort', 729: 'design bs intervals', 981: 'design hash bs', 658: 'bs window', 378: 'bsans matrix', 719: 'bsans sort window',
+  218: 'sweep heap sort',
+  28: 'str kmp rolling', 459: 'str math', 187: 'str window set', 214: 'str kmp palin', 43: 'str carry', 1392: 'str kmp',
+  227: 'stack parse', 224: 'stack parse',
+  380: 'design hash arr random', 1472: 'design arr', 460: 'design hash count', 355: 'design hash heap', 1146: 'design bs',
+  1396: 'design hash', 432: 'design dll hash',
+  304: 'prefix matrix design', 1109: 'diff prefix', 307: 'fenwick design', 493: 'msort rec', 732: 'sweep design', 327: 'prefix msort'
+};
+const knowOf = n => (PRE[n] || '').split(' ').filter(k => KNOW[k]);
+function knowHTML(p) {
+  const ks = knowOf(p.n);
+  if (!ks.length) return '';
+  return `<details class="know" open><summary><b>Know this first</b> <span class="small">${ks.map(k => KNOW[k][0]).join(' · ')}</span></summary><ul>${ks.map(k => `<li><b>${KNOW[k][0]}:</b> ${esc(KNOW[k][1])}</li>`).join('')}</ul></details>`;
+}
+
 
 /* ---------- every level, in your planner's order ---------- */
 const PUZZLES = [];
@@ -2789,7 +2929,7 @@ function renderPuzzle() {
       <p class="small"><a href="${lcURL(p.slug)}" target="_blank" rel="noopener">Open ${p.n}. ${esc(p.title)} on LeetCode</a></p></div>
       <div class="stars" id="stars">${starsHTML(p)}</div></div>
     <div class="pz-grid"><div>
-      <p class="story">${esc(p.story)}</p><div class="task">${p.task}<p class="small">Example: <code>${p.design ? esc(py(ex.args[0])) + ' with ' + esc(py(ex.args[1])) : esc(p.fns[0]) + '(' + ex.args.map(py).map(esc).join(', ') + ')'}</code></p></div>
+      <p class="story">${esc(p.story)}</p>${knowHTML(p)}<div class="task">${p.task}<p class="small">Example: <code>${p.design ? esc(py(ex.args[0])) + ' with ' + esc(py(ex.args[1])) : esc(p.fns[0]) + '(' + ex.args.map(py).map(esc).join(', ') + ')'}</code></p></div>
       <div class="stage" id="stage"></div>
       <div class="player" id="pplayer"><button class="pv" aria-label="Back one step">‹</button><button class="pl">▶ Play</button><button class="nx" aria-label="Forward one step">›</button>
         <input type="range" min="0" max="0" value="0" aria-label="Step"><select aria-label="Speed"><option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option></select><span class="cnt"></span></div>
