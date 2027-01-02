@@ -565,7 +565,60 @@ const py = v => v === null || v === undefined ? 'None' : v === true ? 'True' : v
 const KEY = 'hoplight.v1';
 let save = { stars: {}, code: {}, hinted: {} };
 try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+const persist = () => { save.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} cloudPush(); };
+/* Inside Claude, progress is also kept in your Claude account, because a page there may lose its browser storage when it is opened again. */
+let cloud = null, cloudReady = false, cloudTimer = null, cloudBusy = false, cloudAgain = false;
+function mergeSave(r) {
+  if (!r || typeof r !== 'object') return false;
+  let ch = false;
+  for (const [k, v] of Object.entries(r.stars || {})) {
+    if (!v || typeof v !== 'object') continue;
+    const cur = save.stars[k];
+    if (!cur) { save.stars[k] = { solved: !!v.solved, swift: !!v.swift, unaided: !!v.unaided }; ch = true; }
+    else for (const f of ['solved', 'swift', 'unaided']) if (v[f] && !cur[f]) { cur[f] = true; ch = true; }
+  }
+  const newer = (r.at || 0) > (save.at || 0);
+  for (const [k, v] of Object.entries(r.code || {})) if (typeof v === 'string' && (save.code[k] == null || (newer && save.code[k] !== v))) { save.code[k] = v; ch = true; }
+  for (const [k, v] of Object.entries(r.hinted || {})) if (v && !save.hinted[k]) { save.hinted[k] = v; ch = true; }
+  if (newer) save.at = r.at;
+  return ch;
+}
+function cloudPush() {
+  if (!cloudReady) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(async () => {
+    if (cloudBusy) { cloudAgain = true; return; }
+    cloudBusy = true;
+    try { await cloud.set({ json: JSON.stringify(save), at: save.at || Date.now() }); } catch (e) {}
+    cloudBusy = false;
+    if (cloudAgain) { cloudAgain = false; cloudPush(); }
+  }, 1200);
+}
+(async () => {
+  try {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    const ref = db.doc('data/users/' + id + '/progress');
+    const snap = await Promise.race([ref.get(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 10000))]);
+    if (!snap.exists && snap.metadata && snap.metadata.fromCache) return;
+    cloud = ref;
+    if (snap.exists) {
+      let r = null;
+      try { r = JSON.parse(snap.data().json); } catch (e) {}
+      if (mergeSave(r)) {
+        try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {}
+        const typing = document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName);
+        if (!typing && typeof render === 'function') render();
+        else if (typeof updProg === 'function') updProg();
+      }
+    }
+    cloudReady = true;
+    cloudPush();
+  } catch (e) {}
+})();
 // first version used other ids: carry its beacons and code over
 for (const [o, nw] of [['swap', 'lc344'], ['pair', 'lc167'], ['echo', 'lc125'], ['dups', 'lc26'], ['water', 'lc11']]) {
   if (save.stars[o] && !save.stars[nw]) { const x = save.stars[o]; save.stars[nw] = { solved: true, swift: !!(x.swift || x.walker), unaided: !!x.unaided }; }
@@ -2826,7 +2879,7 @@ function makePlayer(stage, ui, onStep, onEmpty) {
 
 /* ---------- screens ---------- */
 const app = $('#app');
-let screen = 'map', pid = 0, ed = null, player = null, stage = null, curLine = null, errLine = null;
+let learnFor = 0, screen = 'map', pid = 0, ed = null, player = null, stage = null, curLine = null, errLine = null;
 const solved = i => !!(PUZZLES[i] && save.stars[PUZZLES[i].id]);
 const unlocked = i => i === 0 || solved(i - 1) || solved(i);
 const worldPuzzles = w => PUZZLES.filter(p => p.world === w);
@@ -2857,9 +2910,9 @@ function renderMap() {
   app.innerHTML = `<section class="hero"><div class="scene">${scene(litIn(np.world), worldLen(np.world))}</div><div class="wrap">
     <h1>Hoplight</h1><p class="lead">Your 2027 DSA plan as a game. Every level is the LeetCode problem from your planner, in your order, solved with real Python that moves the walkers.</p>
     <p class="lead"><b>Next up: ${esc(np.title)}, in ${esc(YEAR[np.world].name)}. Lumi and Kip move only when your code tells them to.</b></p>
-    <div class="cta"><button class="go" id="start">${litAll() ? 'Continue' : 'Start'}: ${esc(np.title)}</button><button id="learnb">Learn two pointers</button></div></div></section>
+    <div class="cta"><button class="go" id="start">${litAll() ? 'Continue' : 'Start'}: ${esc(np.title)}</button><button id="learnb">Learn what ${esc(np.title)} needs</button></div></div></section>
   <section class="plan"><div class="wrap"><h2>Your 2027 path</h2>
-    <p>${YEAR.reduce((a, w) => a + w.items.length, 0)} LeetCode problems from your planner, grouped by topic in the order you planned them. ${PUZZLES.length} are playable now, and the rest open as they are built.</p>
+    <p>${YEAR.reduce((a, w) => a + w.items.length, 0)} LeetCode problems from your planner, grouped by topic in the order you planned them. Each level opens when you solve the one before it.</p>
     <div class="worlds">${YEAR.map((w, wi) => {
       const d0 = fmtDate(w.items[0][0]), d1 = fmtDate(w.items[w.items.length - 1][0]);
       const lv = w.items.map(([d, n]) => LEVEL_AT[d + ':' + n]), built = lv.filter(x => x != null).length;
@@ -2870,15 +2923,34 @@ function renderMap() {
         ${built ? `<ol class="levels">${rows}</ol>` : `<details><summary>See the levels</summary><ol class="levels">${rows}</ol></details>`}</article>`;
     }).join('')}</div></div></section>`;
   $('#start').onclick = () => go('puzzle', ni);
-  $('#learnb').onclick = () => go('learn');
+  $('#learnb').onclick = () => { learnFor = ni; go('learn'); };
   app.querySelectorAll('button.lvlb').forEach(b => b.onclick = () => go('puzzle', +b.dataset.i));
 }
 
 const DEMO = 'def find_middle(stones):\n    left, right = 0, len(stones) - 1\n    while left < right:\n        left += 1\n        right -= 1\n    return left';
+function knowCards(p) {
+  const ks = knowOf(p.n);
+  return ks.length ? `<h2>What ${esc(p.title)} needs</h2><div class="cards">${ks.map(k => `<div class="card"><h3>${esc(KNOW[k][0])}</h3><p>${esc(KNOW[k][1])}</p></div>`).join('')}</div>` : '';
+}
+function renderLearnLevel(p) {
+  const W = YEAR[p.world];
+  app.innerHTML = `<section class="learn"><div class="wrap">
+    <p class="kicker">World ${p.world + 1} · ${esc(W.name)} · ${esc(W.topic)} · in your planner ${fmtDate(p.date)}</p><h1>Before ${esc(p.title)}</h1>
+    <p class="lead">${esc(WORLD_STORY[W.name] || WORLD_ART[W.name] || '')}</p>
+    ${knowCards(p)}
+    <p class="small">Each level shows the same list in its Know this first box, so you can check back while you solve.</p>
+    <div class="actions"><button class="go" id="tolevel">Start ${esc(p.title)}</button><button id="tomap2">‹ Map</button></div>
+  </div></section>`;
+  $('#tolevel').onclick = () => go('puzzle', unlocked(p.idx) ? p.idx : nextOpen());
+  $('#tomap2').onclick = () => go('map');
+}
 function renderLearn() {
+  const lp = PUZZLES[learnFor] || PUZZLES[0];
+  if (lp.world !== 1) return renderLearnLevel(lp);
   const first = PUZZLES.findIndex(p => p.world === 1);
   app.innerHTML = `<section class="learn"><div class="wrap">
-    <p class="kicker">World 2 · Two Pointer Valley</p><h1>Two walkers, one row</h1>
+    <p class="kicker">World 2 · Two Pointer Valley · before ${esc(lp.title)}</p><h1>Two walkers, one row</h1>
+    ${knowCards(lp)}
     <div class="cards">
       <div class="card"><h3>A pointer is just an int</h3><p>A list is a row of stones with numbered places, starting at 0. A pointer is an int that remembers a place, like <code>left = 0</code>. Two pointers are two ints walking the same row.</p></div>
       <div class="card"><h3>Two shapes</h3><p><b>Facing:</b> one walker at each end, closing in. Reverse, pair sums, palindromes, containers, 3Sum.</p><p><b>Following:</b> both start at the front, one runs ahead. Removing duplicates, moving zeroes.</p></div>
@@ -2897,14 +2969,14 @@ function renderLearn() {
         <input type="range" min="0" max="0" value="0" aria-label="Step"><select aria-label="Speed"><option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option></select><span class="cnt"></span></div></div>
       <div><pre class="codebox" id="dcode">${DEMO.split('\n').map(l => `<div>${esc(l) || ' '}</div>`).join('')}</pre>
         <p class="small">This little function finds the middle stone. Press Play and the walkers follow it, one line at a time.</p>
-        <div class="pybox"></div><div class="actions"><button class="go2" id="drun">Run it</button><button class="go" id="tofirst">Start the valley</button></div></div>
+        <div class="pybox"></div><div class="actions"><button class="go2" id="drun">Run it</button><button class="go" id="tofirst">Start ${esc(lp.title)}</button></div></div>
     </div></div></section>`;
   const st = makeStage($('#dstage'), worldLen(1), litIn(1)), demoIn = [4, 9, 2, 7, 5, 1, 8];
   st.set(demoIn, 'stone'); st.say('Seven stones. Where is the middle?');
   const lines = [...document.querySelectorAll('#dcode div')];
   player = makePlayer(st, uiOf('#dplayer'), s => { st.show(s, s.end ? `They met on index ${s.ret}. That is the middle.` : (s.L && s.R ? `left ${s.L[1]}, right ${s.R[1]}` : '')); lines.forEach((d, k) => d.classList.toggle('on', k === s.ln - 1)); }, () => $('#drun').click());
   $('#drun').onclick = async () => { st.set(demoIn, 'stone'); try { const [r] = await runPy(DEMO, { fns: ['find_middle'], names: { L: FACING_L, R: FACING_R } }, [{ args: [demoIn], record: true }]); player.load(r.steps); } catch (e) { st.say(e.message === 'nopy' ? 'Python did not load. See the box below.' : 'Something went wrong. Try again.'); } };
-  $('#tofirst').onclick = () => go('puzzle', unlocked(first) ? first : nextOpen());
+  $('#tofirst').onclick = () => go('puzzle', unlocked(learnFor) ? learnFor : nextOpen());
   setPy();
 }
 const uiOf = sel => { const r = $(sel); return { prev: r.querySelector('.pv'), play: r.querySelector('.pl'), next: r.querySelector('.nx'), range: r.querySelector('input'), speed: r.querySelector('select'), cnt: r.querySelector('.cnt') }; };
@@ -3075,7 +3147,7 @@ async function submit(p) {
 window.__hoplight = { PUZZLES, YEAR };
 /* ---------- keep place across page updates ---------- */
 const hot = () => window.claude?.hot?.snapshot?.(() => ({ screen, pid }));
-function start(d) { if (d && d.screen) { screen = d.screen; pid = d.pid | 0; } $('#home').onclick = () => go('map'); render(); hot(); }
+function start(d) { if (d && d.screen) { screen = d.screen; pid = d.pid | 0; } learnFor = nextOpen(); $('#home').onclick = () => go('map'); render(); hot(); }
 startPy();
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
