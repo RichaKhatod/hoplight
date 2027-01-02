@@ -55,8 +55,19 @@ button:disabled{opacity:.55;cursor:wait}
 /* plan */
 .plan{padding:36px 0 56px}
 .plan>.wrap>p{max-width:720px;color:var(--soft)}
-.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:20px}
-.world{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.worlds{display:flex;flex-direction:column;gap:12px;margin-top:20px}
+.world{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:0;overflow:hidden}
+.world>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;align-items:center;gap:4px 14px;padding:14px 18px}
+.world>summary::-webkit-details-marker{display:none}
+.world .wnum{grid-row:span 2;width:2.4em;height:2.4em;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--panel2);color:var(--soft)}
+.world.now .wnum{background:var(--lumi);color:#fff}.world.done .wnum{background:var(--gold);color:#1a1a1a}
+.world .wname{font-family:Fredoka,Nunito,sans-serif;font-size:20px;font-weight:600;margin:0}
+.world .wsub{font-size:14px;color:var(--soft);grid-column:2}
+.world .wprog{grid-row:span 2;grid-column:3;text-align:right;font-size:14px;font-weight:800;color:var(--soft);min-width:7em}
+.world .wbar{display:block;height:6px;border-radius:3px;background:var(--panel2);margin-top:6px;overflow:hidden}.world .wbar i{display:block;height:100%;background:var(--gold)}
+.world>summary:after{content:'▾';grid-column:3;grid-row:1;justify-self:end;color:var(--soft);display:none}
+.world .wbody{padding:0 18px 16px}
+.world .levels{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
 .world .tag{font-weight:800;font-size:14px;color:var(--soft)}
 .world.open{border-color:var(--lumi)}
 .world ol{margin:0;padding-left:22px}
@@ -66,7 +77,7 @@ button:disabled{opacity:.55;cursor:wait}
 .world .lit{color:var(--gold);font-weight:800}
 .levels{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:4px}
 .lvlb{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:0 8px;width:100%;text-align:left;padding:8px 10px;min-height:44px;border-radius:10px;font-weight:600;background:var(--panel2);border:2px solid transparent;color:inherit;text-decoration:none;cursor:pointer}
-.lvlb .lnum{grid-row:span 2;font-family:"JetBrains Mono",monospace;font-weight:600;color:var(--soft);align-self:center}
+.lvlb .lnum{grid-row:span 2;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;color:var(--soft);align-self:center;justify-self:start;background:var(--panel);border-radius:6px;padding:2px 6px}
 .lvlb .ltitle{font-weight:800}.lvlb .lmeta{font-size:13px;color:var(--soft)}
 .lvl-row.done .lvlb{border-color:var(--gold)}.lvl-row.done .lnum{color:var(--gold)}
 .lvl-row.locked .lvlb{opacity:.7}button.lvlb:disabled{cursor:not-allowed}
@@ -77,6 +88,7 @@ button:disabled{opacity:.55;cursor:wait}
 /* learn */
 .learn{padding:28px 0 56px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:18px 0}
+.lcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px;margin:18px 0}.lcard p{margin:6px 0;line-height:1.5}.lcode{white-space:pre;overflow-x:auto;font-size:13px;margin:6px 0 0;padding:10px 12px}.card.think{margin:0 0 18px;border-style:dashed}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px}
 .card h3{margin-bottom:6px}
 .demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -2650,6 +2662,154 @@ const PRE = {
   1396: 'design hash', 432: 'design dll hash',
   304: 'prefix matrix design', 1109: 'diff prefix', 307: 'fenwick design', 493: 'msort rec', 732: 'sweep design', 327: 'prefix msort'
 };
+/* ---------- Learn pages: more on each concept, with a small example in Python ---------- */
+const KNOWX = {
+  arr: ['Indexes start at 0, so a list of n items has indexes 0 to n - 1. Reading or writing one index is instant (O(1)); searching for a value means looking at items one by one (O(n)).',
+    'nums = [5, 8, 2, 9]\nnums[0]        # 5, the first item\nnums[-1]       # 9, the last item\nlen(nums)      # 4\nnums[1] = 7    # change one item: [5, 7, 2, 9]\nnums.append(4) # add to the end'],
+  str: ['A string is like a list of letters you can read but not change. To "change" one, you build a new string. Slices take a piece without changing the original.',
+    's = "hello"\ns[0]           # "h"\ns[1:4]         # "ell" (from 1 up to, not including, 4)\ns[::-1]        # "olleh"\ns.lower(), s.isalnum()\nlist(s)        # ["h", "e", "l", "l", "o"]'],
+  loop: ['Most problems walk through the input once or twice. Pick the loop by what you need: just the items, the indexes, or both together.',
+    'for x in nums:            # items\n    ...\nfor i in range(len(nums)): # indexes 0 .. n-1\n    ...\nfor i, x in enumerate(nums):  # both\n    ...\nwhile lo < hi:            # until a condition fails\n    ...'],
+  bigo: ['Count how many times the innermost line runs as the input grows. LeetCode inputs are often up to 10⁵ items, where O(n²) is too slow but O(n) or O(n log n) is fine.',
+    '# O(n): one pass\nfor x in nums: total += x\n\n# O(n²): every pair\nfor i in range(n):\n    for j in range(i + 1, n): ...\n\n# O(log n): halve each step (binary search)'],
+  hash: ['A dict answers "is this key here, and what is stored with it?" in one step on average, instead of searching a list. Keys must be unchangeable values: numbers, strings or tuples.',
+    'seen = {}\nseen["apple"] = 3      # store\n"apple" in seen        # True\nseen.get("pear", 0)    # 0 when missing\nfor key, value in seen.items():\n    ...'],
+  set: ['A set is a dict with only keys. Use it to remember what you have met, or to remove duplicates.',
+    'seen = set()\nseen.add(4)\n4 in seen          # True\nlen(set([1, 1, 2]))  # 2\nset("abca")        # {"a", "b", "c"}'],
+  count: ['Many string and list problems come down to "how many of each?". Two things are equal as groups of items when their counts are equal.',
+    'from collections import Counter\nc = Counter("banana")   # {"a": 3, "n": 2, "b": 1}\nc["a"]                  # 3\nc["z"]                  # 0, no error\n\n# by hand\ncounts = {}\nfor ch in s:\n    counts[ch] = counts.get(ch, 0) + 1'],
+  ord: ['When the input is only lowercase letters, a list of 26 counts is a small, fast stand-in for a dict.',
+    'ord("a")            # 97\nord("c") - ord("a") # 2\nchr(97 + 2)         # "c"\ncounts = [0] * 26\ncounts[ord(ch) - ord("a")] += 1'],
+  tp: ['Two pointers replace a loop inside a loop. Each step moves at least one pointer, so together they finish in about n steps. Facing pointers start at the two ends; following pointers start together and one runs ahead.',
+    'left, right = 0, len(nums) - 1\nwhile left < right:\n    # look at nums[left] and nums[right]\n    # then move one or both\n    left += 1\n    right -= 1'],
+  inplace: ['"In place" means the checker looks at the same list you were given. Returning a new list does not count; you overwrite positions in the old one.',
+    'def clear_negatives(nums):\n    write = 0\n    for x in nums:\n        if x >= 0:\n            nums[write] = x\n            write += 1\n    return write   # how many kept'],
+  swap: ['Python builds the right side first, then assigns, so no temporary variable is needed.',
+    'a, b = 1, 2\na, b = b, a          # a = 2, b = 1\nnums = [1, 2, 3]\nnums[0], nums[2] = nums[2], nums[0]   # [3, 2, 1]'],
+  sorted: ['In a sorted list, everything left of a spot is smaller and everything right is bigger. One comparison tells you which side to keep looking at.',
+    'nums = [1, 3, 5, 8]\n# target 6: 5 < 6, so the answer is to the right of 5\n# the same idea drives two pointers and binary search'],
+  sort: ['Sorting costs O(n log n) but often makes the rest easy, because equal or close items end up next to each other.',
+    'sorted([3, 1, 2])              # [1, 2, 3], new list\nnums.sort()                    # sorts nums itself\nsorted(words, key=len)         # by length\nsorted(pairs, key=lambda p: p[1])  # by 2nd item\nsorted(nums, reverse=True)'],
+  prefix: ['Add as you go and keep every running total. Then the sum of any stretch is one subtraction instead of a new loop.',
+    'nums = [3, 1, 4, 1]\npre = [0]\nfor x in nums:\n    pre.append(pre[-1] + x)   # [0, 3, 4, 8, 9]\n# sum of nums[1..2] = pre[3] - pre[1] = 8 - 3 = 5'],
+  kadane: ['At each item ask: is it better to extend what I had, or start again here? Keep the best you have ever seen.',
+    'best = cur = nums[0]\nfor x in nums[1:]:\n    cur = max(x, cur + x)   # extend or restart\n    best = max(best, cur)'],
+  window: ['A window is the stretch between two indexes. Grow it by moving right; when it breaks a rule, shrink it by moving left. Keep a running total or count so you never re-add the whole window.',
+    'left = 0\nfor right, x in enumerate(nums):\n    # add nums[right] to the window\n    while window_is_bad():\n        # remove nums[left]\n        left += 1\n    # window nums[left..right] is good here'],
+  palin: ['"racecar" and "abba" are palindromes. Odd ones have a middle letter; even ones have a middle gap between two letters.',
+    's = "abba"\ns == s[::-1]        # True\nl, r = 0, len(s) - 1\nwhile l < r and s[l] == s[r]:\n    l, r = l + 1, r - 1'],
+  strbuild: ['Strings cannot change, so s += "x" makes a whole new copy each time. A list of pieces joined once is O(n).',
+    'parts = []\nfor w in ["a", "b", "c"]:\n    parts.append(w)\n" ".join(parts)     # "a b c"\n"".join(reversed(s))\ns.split()           # words, extra spaces dropped'],
+  intervals: ['Two intervals [a, b] and [c, d] overlap when a <= d and c <= b. After sorting by start, only neighbours can overlap.',
+    'iv = [[1, 3], [8, 10], [2, 6]]\niv.sort(key=lambda x: x[0])   # [[1,3],[2,6],[8,10]]\nstart, end = iv[0]\nfor s, e in iv[1:]:\n    if s <= end: ...   # overlaps'],
+  greedy: ['Greedy works when a local best never blocks a better answer later. Try to explain why in one sentence; if you cannot, test a small counter-example.',
+    '# fewest coins for 30 with coins 25, 10, 1:\n# greedy takes 25 + 1*5 = 6 coins, but 10*3 = 3 coins.\n# So greedy fails there, and DP is needed.'],
+  heap: ['A heap is a list kept in a special order where index 0 is always the smallest. Use it when you keep needing the smallest (or biggest) of a changing group.',
+    'import heapq\nh = []\nheapq.heappush(h, 5)\nheapq.heappush(h, 2)\nheapq.heappop(h)        # 2\nh[0]                    # peek smallest\nheapq.heappush(h, -x)   # max-heap trick'],
+  bs: ['Each step throws away half, so even a million items take about 20 steps. Most bugs are in the boundaries: decide whether hi is included and stick to it.',
+    'lo, hi = 0, len(nums) - 1\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    if nums[mid] == target: return mid\n    if nums[mid] < target: lo = mid + 1\n    else: hi = mid - 1\nreturn -1'],
+  bsans: ['Instead of searching a list, search the answer itself: guess a value, check if it works, and move the guess. The check is usually a simple loop.',
+    'def ok(x):\n    ...  # can we do it with x?\nlo, hi = smallest_possible, largest_possible\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if ok(mid): hi = mid\n    else: lo = mid + 1\nreturn lo'],
+  matrix: ['Think of a grid as rows of lists. Always check the edges before stepping to a neighbour, or you will read outside the grid.',
+    'grid = [[1, 2, 3],\n        [4, 5, 6]]\nrows, cols = len(grid), len(grid[0])   # 2, 3\ngrid[1][2]                             # 6\nfor dr, dc in ((1,0), (-1,0), (0,1), (0,-1)):\n    r2, c2 = r + dr, c + dc\n    if 0 <= r2 < rows and 0 <= c2 < cols: ...'],
+  math: ['// drops the fraction and % gives the remainder, which is how you peel digits off a number. Python ints never overflow, but LeetCode sometimes asks you to act as if they were 32-bit.',
+    '17 // 5     # 3\n17 % 5      # 2\n123 % 10    # 3, last digit\n123 // 10   # 12, drop it\n2 ** 10     # 1024\nint(-7 / 2) # -3, rounds toward zero'],
+  api: ['The function is already defined for you when the code runs. Treat it as a question you can ask; count how often you ask it.',
+    'class Solution:\n    def firstBadVersion(self, n):\n        if isBadVersion(5):   # provided by LeetCode\n            ...'],
+  rec: ['Trust that the call on the smaller input returns the right answer, and only think about how to use it. Without a base case, the calls never stop.',
+    'def total(nums):\n    if not nums:          # base case\n        return 0\n    return nums[0] + total(nums[1:])\n\ntotal([1, 2, 3])  # 6'],
+  bt: ['Backtracking walks a tree of choices. The "undo" step is what lets one list be reused for every branch.',
+    'res, path = [], []\ndef go(i):\n    if i == len(nums):\n        res.append(path[:])   # copy!\n        return\n    path.append(nums[i]); go(i + 1); path.pop()   # take it\n    go(i + 1)                                      # skip it'],
+  perm: ['Knowing how many results there are tells you the fastest possible solution: listing 2ⁿ subsets can never be faster than 2ⁿ.',
+    '# [1, 2, 3]\n# orders: 3! = 6  ->  123 132 213 231 312 321\n# subsets: 2³ = 8 ->  [] 1 2 3 12 13 23 123\nfrom itertools import permutations, combinations'],
+  ll: ['A linked list is a chain: each node knows only the next one. To reach the 5th node you walk 4 steps. Changing .next re-wires the chain.',
+    'class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val, self.next = val, next\n\ncur = head\nwhile cur:\n    print(cur.val)\n    cur = cur.next'],
+  dummy: ['When the head itself might change or be removed, a dummy node in front means every real node has a node before it.',
+    'dummy = ListNode(0, head)\nprev = dummy\n# ... work with prev.next ...\nreturn dummy.next   # the real head'],
+  fastslow: ['When fast reaches the end, slow is halfway. If there is a loop, fast laps slow and they meet.',
+    'slow = fast = head\nwhile fast and fast.next:\n    slow = slow.next\n    fast = fast.next.next'],
+  revll: ['You must save the next node before changing .next, or the rest of the list is lost.',
+    '# one step of turning arrows around:\nnxt = cur.next\ncur.next = prev\nprev = cur\ncur = nxt'],
+  stack: ['Use a stack when the most recent thing decides what happens next: matching brackets, undo, or going back to where you were.',
+    'st = []\nst.append(1)\nst.append(2)\nst[-1]      # 2, peek\nst.pop()    # 2\nnot st      # True when empty'],
+  queue: ['A queue serves things in arrival order. list.pop(0) is O(n), so use deque.',
+    'from collections import deque\nq = deque([1])\nq.append(2)\nq.popleft()   # 1\nlen(q)        # 1'],
+  mono: ['Keep only items that might still be useful. When a new item beats the top, the top has found its answer and leaves.',
+    '# next bigger number to the right, for each index\nst = []            # indexes still waiting\nfor i, x in enumerate(nums):\n    while st and nums[st[-1]] < x:\n        j = st.pop()   # x is j\'s answer\n    st.append(i)'],
+  mdq: ['Like a monotonic stack, but you also drop items from the front once they leave the window.',
+    'from collections import deque\ndq = deque()   # indexes, values decreasing\n# add i: pop from the back while smaller, then append\n# drop dq[0] when it falls out of the window\n# nums[dq[0]] is the window max'],
+  design: ['Choose the data first: which dicts, lists or heaps let every method run quickly? Then each method is a few lines on self.',
+    'class Counter2:\n    def __init__(self):\n        self.counts = {}\n    def add(self, x):\n        self.counts[x] = self.counts.get(x, 0) + 1\n    def count(self, x):\n        return self.counts.get(x, 0)'],
+  dll: ['With prev and next links, a node can unhook itself in O(1). Dummy head and tail nodes remove edge cases.',
+    'class Node:\n    def __init__(self, k):\n        self.k, self.prev, self.next = k, None, None\n# remove n:\nn.prev.next, n.next.prev = n.next, n.prev'],
+  tree: ['Most tree answers follow one shape: handle an empty node, ask both children, combine their answers.',
+    'class TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val, self.left, self.right = val, left, right\n\ndef size(node):\n    if not node: return 0\n    return 1 + size(node.left) + size(node.right)'],
+  trav: ['The order only changes where you "visit" the node relative to the two recursive calls.',
+    'def inorder(node):\n    if not node: return\n    inorder(node.left)\n    print(node.val)   # move this line for pre/post order\n    inorder(node.right)'],
+  dfs: ['DFS is natural with recursion. For big inputs, your own stack avoids Python\'s recursion limit.',
+    'def dfs(node):\n    if node in seen: return\n    seen.add(node)\n    for nxt in graph[node]:\n        dfs(nxt)\n\nst = [start]           # same idea with a stack\nwhile st: node = st.pop(); ...'],
+  bfs: ['BFS explores in rings: everything 1 step away, then 2, and so on. The first time you reach something is by a shortest route.',
+    'from collections import deque\nq, seen = deque([start]), {start}\nwhile q:\n    node = q.popleft()\n    for nxt in graph[node]:\n        if nxt not in seen:\n            seen.add(nxt); q.append(nxt)'],
+  bst: ['At each node you know which side your value must be on, so you walk one path, not the whole tree.',
+    'node = root\nwhile node and node.val != target:\n    node = node.left if target < node.val else node.right'],
+  graph: ['Edges come as pairs; turn them into a dict or list of neighbours before searching.',
+    'edges = [[0, 1], [1, 2]]\ngraph = {i: [] for i in range(n)}\nfor a, b in edges:\n    graph[a].append(b)\n    graph[b].append(a)   # two-way'],
+  visited: ['Without marks, a search on a graph with a loop runs forever. Mark when you add a node, not when you take it out.',
+    'seen = set([start])\n# in a grid you can also overwrite the cell:\ngrid[r][c] = "#"'],
+  topo: ['Count how many prerequisites each task still needs (its in-degree). Tasks at 0 can go now; doing one lowers the count of tasks that need it.',
+    'indeg = [0] * n\nfor a, b in prereqs:      # b before a\n    graph[b].append(a); indeg[a] += 1\nready = [i for i in range(n) if indeg[i] == 0]\n# pop from ready, lower its neighbours, add new zeros'],
+  uf: ['Each item points at a parent; the root is the group\'s leader. Joining two groups points one root at the other.',
+    'parent = list(range(n))\ndef find(x):\n    while parent[x] != x:\n        parent[x] = parent[parent[x]]\n        x = parent[x]\n    return x\ndef union(a, b):\n    parent[find(a)] = find(b)'],
+  dijkstra: ['Like BFS, but steps have different costs, so a heap picks the closest unfinished node each time.',
+    'import heapq\ndist = {start: 0}\nh = [(0, start)]\nwhile h:\n    d, u = heapq.heappop(h)\n    if d > dist.get(u, float("inf")): continue\n    for v, w in graph[u]:\n        if d + w < dist.get(v, float("inf")):\n            dist[v] = d + w; heapq.heappush(h, (d + w, v))'],
+  bellman: ['Simple and slower than Dijkstra, but it lets you limit how many edges a path may use.',
+    'cost = [inf] * n; cost[src] = 0\nfor _ in range(rounds):\n    new = cost[:]\n    for a, b, w in edges:\n        new[b] = min(new[b], cost[a] + w)\n    cost = new'],
+  mst: ['A spanning tree joins all n nodes with n - 1 edges and no loops. Both Prim and Kruskal always take the cheapest safe edge.',
+    '# Kruskal\nedges.sort(key=lambda e: e[2])\nfor a, b, w in edges:\n    if find(a) != find(b):\n        union(a, b); total += w'],
+  trie: ['Words with the same start share a path, so checking a prefix costs its length, not the number of words.',
+    'root = {}\nfor w in ["car", "cat"]:\n    node = root\n    for ch in w:\n        node = node.setdefault(ch, {})\n    node["$"] = True   # a word ends here'],
+  bits: ['Each bit is a power of two. XOR cancels equal bits, AND keeps shared bits, shifts multiply or divide by 2.',
+    'bin(5)        # "0b101"\n5 & 3         # 1   (101 & 011)\n5 | 3         # 7\n5 ^ 3         # 6\n1 << 3        # 8\nn & 1         # last bit\nn & (n - 1)   # drop lowest 1'],
+  primes: ['A number is prime if nothing from 2 up to its square root divides it. The sieve finds all primes below n at once.',
+    'is_p = [True] * n\nfor i in range(2, int(n ** 0.5) + 1):\n    if is_p[i]:\n        for j in range(i * i, n, i):\n            is_p[j] = False'],
+  dp: ['Three questions: what does dp[i] mean, how does it come from smaller entries, and what are the first values? Answer those and the code is a loop.',
+    '# ways to climb n stairs, 1 or 2 at a time\n# dp[i] = ways to reach step i\n# dp[i] = dp[i - 1] + dp[i - 2]\n# dp[0] = dp[1] = 1\ndp = [1, 1] + [0] * (n - 1)\nfor i in range(2, n + 1): dp[i] = dp[i - 1] + dp[i - 2]'],
+  memo: ['Write the plain recursive version first, then remember answers. It turns exponential time into the number of different inputs.',
+    'from functools import cache\n@cache\ndef fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\nfib(40)   # fast'],
+  dp2: ['Draw the table on paper for a tiny input. Each cell usually looks at the cell above, the one to the left, or the diagonal.',
+    'm, n = len(a), len(b)\ndp = [[0] * (n + 1) for _ in range(m + 1)]   # not [[0]*(n+1)]*(m+1)!\nfor i in range(1, m + 1):\n    for j in range(1, n + 1):\n        dp[i][j] = ...  # from dp[i-1][j], dp[i][j-1], dp[i-1][j-1]'],
+  knap: ['dp[s] answers something about reaching total s. Looping s downwards uses each item once; upwards lets an item repeat.',
+    'dp = [True] + [False] * target\nfor x in items:\n    for s in range(target, x - 1, -1):   # each item once\n        dp[s] = dp[s] or dp[s - x]'],
+  states: ['Write down what you can be doing at the end of a day, and how each state can be reached from yesterday\'s states.',
+    '# holding a share, or not holding one\nhold, free = float("-inf"), 0\nfor p in prices:\n    hold, free = max(hold, free - p), max(free, hold + p)'],
+  lis: ['A subsequence keeps order but may skip items: [1, 4, 9] is one of [1, 3, 4, 2, 9].',
+    'dp = [1] * n   # longest increasing run ending at i\nfor i in range(n):\n    for j in range(i):\n        if nums[j] < nums[i]:\n            dp[i] = max(dp[i], dp[j] + 1)'],
+  idp: ['Solve all short stretches first, then longer ones built from them. Often you pick a split point k inside the stretch.',
+    'for length in range(2, n + 1):\n    for i in range(n - length + 1):\n        j = i + length - 1\n        dp[i][j] = best over k of (dp[i][k] + dp[k + 1][j] + cost)'],
+  kmp: ['The table says, for each place, how much of the pattern you have already matched if you had to restart. So you never re-read the text.',
+    'p = "abab"\n# table: [0, 0, 1, 2]\n# "abab" ends with "ab", which is also its start: length 2'],
+  rolling: ['Treat the window as a number in base 26 (or 256). Sliding removes the first digit and adds a new last one.',
+    'h = 0\nfor ch in s[:k]:\n    h = h * 26 + (ord(ch) - 97)\n# slide one step: remove old first letter, add new last letter\n# equal hashes are then checked letter by letter'],
+  parse: ['Build multi-digit numbers as you read, and decide what to do with a number when you reach the next operator or the end.',
+    'num = 0\nfor ch in "123+4":\n    if ch.isdigit():\n        num = num * 10 + int(ch)\n    else:\n        # use num with the last operator\n        num = 0'],
+  carry: ['Work from the last digit, keep what spills over, and do not forget a carry left at the end.',
+    'carry = 0\ns = 7 + 8 + carry      # 15\ndigit, carry = s % 10, s // 10   # 5, 1\ndivmod(15, 10)         # (1, 5)'],
+  diff: ['Instead of adding to every item in a range, mark only the two ends, then one running sum spreads the change.',
+    'diff = [0] * (n + 1)\n# add 5 to positions 1..3\ndiff[1] += 5\ndiff[4] -= 5\nrun = 0\nfor i in range(n): run += diff[i]   # value at i'],
+  fenwick: ['Prefix sums are fast to read but slow to update. These trees split the sums into pieces so both take O(log n).',
+    '# Fenwick tree, 1-indexed\ndef add(i, d):\n    while i <= n: t[i] += d; i += i & -i\ndef prefix(i):\n    s = 0\n    while i: s += t[i]; i -= i & -i\n    return s'],
+  msort: ['While merging two sorted halves, you can count pairs across them with a pointer, because order inside each half is known.',
+    'def msort(a):\n    if len(a) <= 1: return a\n    l, r = msort(a[:len(a)//2]), msort(a[len(a)//2:])\n    # merge l and r with two pointers\n    ...'],
+  sweep: ['Turn each interval into a +1 at its start and a -1 at its end. Walking the sorted points shows how many overlap at each moment.',
+    'events = []\nfor s, e in intervals:\n    events += [(s, 1), (e, -1)]\nevents.sort()\nrun = 0\nfor x, d in events: run += d'],
+  random: ['Picking from a list by index is O(1); picking from a set is not. Keep the items in a list to pick fast.',
+    'import random\nrandom.choice([4, 7, 9])   # one of them\nrandom.randint(1, 6)       # 1 to 6'],
+  sim: ['Go slowly and follow each rule exactly. Watch the order of updates: sometimes you must read all old values before writing new ones.',
+    '# read everything first, then write\nnew = [row[:] for row in grid]\n# fill new from grid, then copy back'],
+  dist: ['Square roots are slow and inexact; comparing squared distances gives the same order.',
+    'x, y = 3, 4\nx * x + y * y            # 25, distance squared\nabs(1 - 4) + abs(2 - 6)  # 7, Manhattan distance'],
+};
+
 const knowOf = n => (PRE[n] || '').split(' ').filter(k => KNOW[k]);
 function knowHTML(p) {
   const ks = knowOf(p.n);
@@ -2915,12 +3075,15 @@ function renderMap() {
     <p>${YEAR.reduce((a, w) => a + w.items.length, 0)} LeetCode problems from your planner, grouped by topic in the order you planned them. Each level opens when you solve the one before it.</p>
     <div class="worlds">${YEAR.map((w, wi) => {
       const d0 = fmtDate(w.items[0][0]), d1 = fmtDate(w.items[w.items.length - 1][0]);
-      const lv = w.items.map(([d, n]) => LEVEL_AT[d + ':' + n]), built = lv.filter(x => x != null).length;
-      const head = `<span class="tag">World ${wi + 1} · ${esc(w.topic)} · ${d0}${d0 !== d1 ? ' to ' + d1 : ''}</span><h3>${esc(w.name)}</h3>`;
-      const rows = w.items.map(([d, n, t], k) => lv[k] != null ? levelRow(PUZZLES[lv[k]]) : `<li class="lvl-row locked"><a class="lvlb" href="${lcSearch(n)}" target="_blank" rel="noopener"><span class="lnum">${n}</span><span class="ltitle">${esc(t)}</span><span class="lmeta">${fmtDate(d)} · being built</span></a></li>`).join('');
-      const lit = w.items.filter(([d, n], k) => lv[k] != null && save.stars[PUZZLES[lv[k]].id]).length;
-      return `<article class="world${built ? ' open' : ''}">${head}<p class="${built ? 'lit' : 'small'}">${built ? `${lit} of ${w.items.length} beacons lit` : `${w.items.length} problems · being built`}${!built && WORLD_ART[w.name] ? '. ' + esc(WORLD_ART[w.name]) : ''}</p>
-        ${built ? `<ol class="levels">${rows}</ol>` : `<details><summary>See the levels</summary><ol class="levels">${rows}</ol></details>`}</article>`;
+      const lv = w.items.map(([d, n]) => LEVEL_AT[d + ':' + n]);
+      const rows = w.items.map(([d, n, t], k) => lv[k] != null ? levelRow(PUZZLES[lv[k]]) : '').join('');
+      const lit = w.items.filter(([d, n], k) => lv[k] != null && save.stars[PUZZLES[lv[k]].id]).length, tot = w.items.length;
+      const now = np.world === wi, done = lit === tot;
+      return `<details class="world${now ? ' now' : ''}${done ? ' done' : ''}"${now ? ' open' : ''}><summary>
+          <span class="wnum">${wi + 1}</span><h3 class="wname">${esc(w.name)}</h3>
+          <span class="wprog">${lit} of ${tot} lit<span class="wbar"><i style="width:${Math.round(100 * lit / tot)}%"></i></span></span>
+          <span class="wsub">${esc(w.topic)} · ${d0}${d0 !== d1 ? ' to ' + d1 : ''} · ${tot} problem${tot > 1 ? 's' : ''}</span></summary>
+        <div class="wbody"><ol class="levels">${rows}</ol></div></details>`;
     }).join('')}</div></div></section>`;
   $('#start').onclick = () => go('puzzle', ni);
   $('#learnb').onclick = () => { learnFor = ni; go('learn'); };
@@ -2930,7 +3093,10 @@ function renderMap() {
 const DEMO = 'def find_middle(stones):\n    left, right = 0, len(stones) - 1\n    while left < right:\n        left += 1\n        right -= 1\n    return left';
 function knowCards(p) {
   const ks = knowOf(p.n);
-  return ks.length ? `<h2>What ${esc(p.title)} needs</h2><div class="cards">${ks.map(k => `<div class="card"><h3>${esc(KNOW[k][0])}</h3><p>${esc(KNOW[k][1])}</p></div>`).join('')}</div>` : '';
+  if (!ks.length) return '';
+  const q = p.hints && p.hints[0] ? `<div class="card think"><h3>Think about this first</h3><p>${esc(p.hints[0])}</p><p class="small">This is the problem's first hint. The rest stay in the level.</p></div>` : '';
+  return `<h2>What ${esc(p.title)} needs</h2>
+    <div class="lcards">${ks.map(k => { const x = KNOWX[k] || []; return `<div class="card lcard"><h3>${esc(KNOW[k][0])}</h3><p>${esc(KNOW[k][1])}</p>${x[0] ? `<p>${esc(x[0])}</p>` : ''}${x[1] ? `<p class="small"><b>In Python</b></p><pre class="codebox lcode">${esc(x[1])}</pre>` : ''}</div>`; }).join('')}</div>${q}`;
 }
 function renderLearnLevel(p) {
   const W = YEAR[p.world];
