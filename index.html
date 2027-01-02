@@ -80,6 +80,7 @@ button:disabled{opacity:.55;cursor:wait}
 .lvlb .lnum{grid-row:span 2;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;color:var(--soft);align-self:center;justify-self:start;background:var(--panel);border-radius:6px;padding:2px 6px}
 .lvlb .ltitle{font-weight:800}.lvlb .lmeta{font-size:13px;color:var(--soft)}
 .lvl-row.done .lvlb{border-color:var(--gold)}.lvl-row.done .lnum{color:var(--gold)}
+.lvl-row{display:flex;gap:6px;align-items:stretch}.lvl-row .lvlb{flex:1;min-width:0}.linkb{background:none;border:0;padding:0;color:var(--lumi);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}.lrn{flex:none;padding:0 12px;border-radius:10px;font-weight:800;font-size:13px;background:var(--panel2);border:2px solid var(--line);color:var(--lumi);cursor:pointer}
 .lvl-row.locked .lvlb{opacity:.7}button.lvlb:disabled{cursor:not-allowed}
 .world details summary{cursor:pointer;font-weight:800;min-height:36px}
 .later{margin-top:26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
@@ -3063,7 +3064,7 @@ function levelRow(p) {
   const i = p.idx, open = unlocked(i), s = save.stars[p.id];
   return `<li class="lvl-row${s ? ' done' : ''}${open ? '' : ' locked'}">
     <button class="lvlb" data-i="${i}" ${open ? '' : 'disabled'}><span class="lnum">${p.n}</span><span class="ltitle">${esc(p.title)}</span>
-    <span class="lmeta">${fmtDate(p.date)}${s ? ' · lit' : open ? ' · open' : ' · locked'}</span></button></li>`;
+    <span class="lmeta">${fmtDate(p.date)}${s ? ' · lit' : open ? ' · open' : ' · locked'}</span></button>${open ? `<button class="lrn" data-l="${i}" aria-label="Learn what ${esc(p.title)} needs">Learn</button>` : ''}</li>`;
 }
 function renderMap() {
   const ni = nextOpen(), np = PUZZLES[ni];
@@ -3088,6 +3089,7 @@ function renderMap() {
   $('#start').onclick = () => go('puzzle', ni);
   $('#learnb').onclick = () => { learnFor = ni; go('learn'); };
   app.querySelectorAll('button.lvlb').forEach(b => b.onclick = () => go('puzzle', +b.dataset.i));
+  app.querySelectorAll('button.lrn').forEach(b => b.onclick = () => { learnFor = +b.dataset.l; go('learn'); });
 }
 
 const DEMO = 'def find_middle(stones):\n    left, right = 0, len(stones) - 1\n    while left < right:\n        left += 1\n        right -= 1\n    return left';
@@ -3164,7 +3166,7 @@ function renderPuzzle() {
   const p = PUZZLES[pid], ex = p.trials[0], W = YEAR[p.world], wp = worldPuzzles(p.world), k = W.items.findIndex(([d, n]) => LEVEL_AT[d + ':' + n] === p.idx) + 1;
   app.innerHTML = `<section class="pz"><div class="wrap">
     <div class="pz-head"><div><p class="kicker">${esc(W.name)} · level ${k} of ${W.items.length} · LeetCode ${p.n} · in your planner ${fmtDate(p.date)}</p><h1>${esc(p.title)}</h1>
-      <p class="small"><a href="${lcURL(p.slug)}" target="_blank" rel="noopener">Open ${p.n}. ${esc(p.title)} on LeetCode</a></p></div>
+      <p class="small"><a href="${lcURL(p.slug)}" target="_blank" rel="noopener">Open ${p.n}. ${esc(p.title)} on LeetCode</a> · <button class="linkb" id="tolearn">Learn what it needs</button></p></div>
       <div class="stars" id="stars">${starsHTML(p)}</div></div>
     <div class="pz-grid"><div>
       <p class="story">${esc(p.story)}</p>${knowHTML(p)}<div class="task">${p.task}<p class="small">Example: <code>${p.design ? esc(py(ex.args[0])) + ' with ' + esc(py(ex.args[1])) : esc(p.fns[0]) + '(' + ex.args.map(py).map(esc).join(', ') + ')'}</code></p></div>
@@ -3182,6 +3184,7 @@ function renderPuzzle() {
     </div></div>
     <div class="nextrow"><button id="tomap">‹ Map</button>${pid > 0 ? '<button id="prevp">Previous level</button>' : ''}${pid < PUZZLES.length - 1 && unlocked(pid + 1) ? '<button id="nextp">Next level</button>' : ''}</div>
   </div></section>`;
+  $('#tolearn').onclick = () => { learnFor = pid; go('learn'); };
   stage = makeStage($('#stage'), Math.min(worldLen(p.world), 16), Math.min(litIn(p.world), 16)); stage.mode = p.mode;
   stage.set(boardOf(p, ex.args), p.mode);
   stage.say((p.banner && p.banner(boardOf(p, ex.args), null, null, ex.args, {})) || '');

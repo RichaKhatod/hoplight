@@ -1,5 +1,5 @@
 // Hoplight offline cache. A new version of index.html gives a new cache name.
-const CACHE = 'hoplight-b25193bc5c';
+const CACHE = 'hoplight-b0743a3ada';
 const FILES = ["./", "index.html", "manifest.webmanifest", "vendor/brython.min.js", "vendor/brython_stdlib.js", "vendor/codemirror.js", "vendor/codemirror.css", "vendor/python.js", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
